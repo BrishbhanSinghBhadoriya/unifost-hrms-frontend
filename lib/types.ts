@@ -167,6 +167,12 @@ export interface User {
   salary?: number;
   skills?: string[];
 
+  kraLimits?: {
+    calls: number;
+    talktime: number;
+    sales: number;
+  };
+
   createdAt?: string;
   updatedAt?: string;
 }

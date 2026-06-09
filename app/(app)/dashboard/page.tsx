@@ -20,10 +20,11 @@ import {
   
 } from 'lucide-react';
 import Link from 'next/link';
-import {   useMemo } from 'react';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
+ import {   useMemo } from 'react';
+ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+ import Cookies from 'js-cookie';
+ import dayjs from 'dayjs';
+ import relativeTime from 'dayjs/plugin/relativeTime';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { formatDateTimeIST } from '@/lib/utils';
@@ -37,16 +38,22 @@ import { getUpcommingLeaves } from '@/components/functions/getUpcommingLeaves';
 import { fetchAllEmployees } from '@/components/functions/Employee';
 import getLeaves from '@/components/functions/getLeaves';
 import { Calendar as MiniCalendar } from '@/components/ui/calendar';
-dayjs.extend(relativeTime);
-
-export default function DashboardPage() {
-  const { user } = useAuth();
-  const userRole = user?.role;
-  const router = useRouter();
-
-  
-  
-  const {data: dashboardData, isLoading: isDashboardLoading} = useQuery({
+ import CounselorKRAPanel from '@/components/salary/CounselorKRAPanel';
+ import CounselorVerificationPanel from '@/components/salary/CounselorVerificationPanel';
+ dayjs.extend(relativeTime);
+ 
+ export default function DashboardPage() {
+   const { user } = useAuth();
+   const userRole = user?.role;
+   const router = useRouter();
+   const token = Cookies.get("token") || "";
+ 
+   const isCounselor = user?.designation?.toLowerCase().includes("counselor");
+   const isManager = userRole === "manager" || userRole === "hr" || userRole === "admin";
+ 
+   
+   
+   const {data: dashboardData, isLoading: isDashboardLoading} = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => getDashboardData(),
     enabled: userRole === 'hr' || userRole === 'manager',
@@ -161,10 +168,24 @@ export default function DashboardPage() {
             </Button>
           </div>
         </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+       </div>
+ 
+       {/* Counselor KRA / Manager Verification */}
+       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+         {isCounselor && (
+           <div className="lg:col-span-12 xl:col-span-8">
+             <CounselorKRAPanel token={token} />
+           </div>
+         )}
+         {isManager && (
+           <div className="lg:col-span-12">
+             <CounselorVerificationPanel />
+           </div>
+         )}
+       </div>
+ 
+       {/* Stats */}
+       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {(userRole === 'hr' || userRole ==='manager') ? (
           <>
 

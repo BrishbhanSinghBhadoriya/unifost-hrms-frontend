@@ -118,7 +118,9 @@ export default function EmployeesPage() {
 
   const handleAddEmployee = async (data: any) => {
     try {
-      addEmployeeMutation.mutate(data);
+      const { joinedOn, ...rest } = data;
+      const payload = { ...rest, joiningDate: joinedOn };
+      addEmployeeMutation.mutate(payload);
     } catch (error) {
       toast.error('Failed to add employee');
     }

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios, { AxiosError } from 'axios';
+import Cookies from "js-cookie";
+import api from '@/lib/api';
 
 // Types/Interfaces
 interface SalaryStructure {
@@ -44,11 +46,14 @@ interface SalaryFormData {
 }
 
 interface ApiResponse<T> {
+    success?: boolean;
     status: string;
     message?: string;
     data?: T;
     count?: number;
 }
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
 
 const SalarySlipManager: React.FC = () => {
     const [employees, setEmployees] = useState<Employee[]>([]);
@@ -71,24 +76,28 @@ const SalarySlipManager: React.FC = () => {
     const fetchEmployees = async (): Promise<void> => {
         try {
             setLoading(true);
-            const token = localStorage.getItem('token');
-            
-            const response = await axios.get<ApiResponse<Employee[]>>(
-                'http://localhost:5001/api/hr/employees-salary',
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                }
-            );
+            // We'll try /api/hr/getEmployees first (as per latest backend updates)
+            // if that fails, we fallback to /hr/getEmployees (legacy working endpoint)
+            let response;
+            try {
+                response = await api.get('/api/hr/getEmployees');
+            } catch (err) {
+                console.warn('Attempting legacy endpoint /hr/getEmployees after /api/hr/getEmployees failed');
+                response = await api.get('/hr/getEmployees');
+            }
 
-            if (response.data.status === 'success' && response.data.data) {
-                setEmployees(response.data.data);
+            console.log('Employees Fetch Response:', response.data);
+
+            const employeesData = response.data.employees || response.data.data;
+            if (employeesData && Array.isArray(employeesData)) {
+                setEmployees(employeesData);
+            } else {
+                console.error('Invalid employees data structure:', response.data);
+                alert('Backend returned invalid data structure. Check console for details.');
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
-            const axiosError = error as AxiosError<ApiResponse<null>>;
-            alert(axiosError.response?.data?.message || 'Failed to fetch employees');
+            console.error('Final Error fetching employees:', error);
+            alert('Failed to fetch employees. Please check if backend is running or your role has permissions.');
         } finally {
             setLoading(false);
         }
@@ -107,19 +116,15 @@ const SalarySlipManager: React.FC = () => {
         }
 
         try {
-            const token = localStorage.getItem('token');
-            
-            const response = await axios.get<ApiResponse<Employee>>(
-                `http://localhost:5001/api/hr/employee-salary/${employeeId}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                }
-            );
+            let response;
+            try {
+                response = await api.get(`/api/hr/getEmployee/${employeeId}`);
+            } catch (err) {
+                response = await api.get(`/hr/getEmployee/${employeeId}`);
+            }
 
-            if (response.data.status === 'success' && response.data.data) {
-                const employee = response.data.data;
+            const employee = response.data.employee || response.data.data;
+            if (employee) {
                 setSelectedEmployee(employee);
                 
                 // Pre-fill salary data if exists
@@ -142,8 +147,7 @@ const SalarySlipManager: React.FC = () => {
             }
         } catch (error) {
             console.error('Error fetching employee details:', error);
-            const axiosError = error as AxiosError<ApiResponse<null>>;
-            alert(axiosError.response?.data?.message || 'Failed to fetch employee details');
+            alert('Failed to fetch employee details');
         }
     };
 
@@ -174,24 +178,27 @@ const SalarySlipManager: React.FC = () => {
 
         try {
             setLoading(true);
-            const token = localStorage.getItem('token');
+            const payload = {
+                basic: parseFloat(salaryData.basic),
+                hra: parseFloat(salaryData.hra) || 0,
+                specialAllowance: parseFloat(salaryData.specialAllowance) || 0,
+                pfContribution: parseFloat(salaryData.pfContribution) || 0
+            };
 
-            const response = await axios.put<ApiResponse<Employee>>(
-                `http://localhost:5001/api/hr/employee-salary/${selectedEmployee.employeeId}`,
-                {
-                    basic: parseFloat(salaryData.basic),
-                    hra: parseFloat(salaryData.hra) || 0,
-                    specialAllowance: parseFloat(salaryData.specialAllowance) || 0,
-                    pfContribution: parseFloat(salaryData.pfContribution) || 0
-                },
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                }
-            );
+            let response;
+            try {
+                response = await api.put<ApiResponse<Employee>>(
+                    `/api/hr/employee-salary/${selectedEmployee.employeeId}`,
+                    payload
+                );
+            } catch (err) {
+                response = await api.put<ApiResponse<Employee>>(
+                    `/hr/employee-salary/${selectedEmployee.employeeId}`,
+                    payload
+                );
+            }
 
-            if (response.data.status === 'success') {
+            if (response.data.success || response.data.status === 'success' || response.data.status === 'OK') {
                 alert('Salary structure saved successfully!');
                 fetchEmployees(); // Refresh employee list
             }
@@ -217,17 +224,26 @@ const SalarySlipManager: React.FC = () => {
 
         try {
             setLoading(true);
-            const token = localStorage.getItem('token');
-
-            const response = await axios.get(
-                `http://localhost:5001/api/salary-slip/${selectedEmployee.employeeId}/${selectedMonth}/${selectedYear}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    },
-                    responseType: 'blob'
+            let response;
+            try {
+                response = await api.get(
+                    `/api/salary/slip/${selectedEmployee.employeeId}/${selectedMonth}/${selectedYear}`,
+                    { responseType: 'blob' }
+                );
+            } catch (err) {
+                // Fallback to previous potential paths
+                try {
+                    response = await api.get(
+                        `/api/salary-slip/${selectedEmployee.employeeId}/${selectedMonth}/${selectedYear}`,
+                        { responseType: 'blob' }
+                    );
+                } catch (err2) {
+                    response = await api.get(
+                        `/salary-slip/${selectedEmployee.employeeId}/${selectedMonth}/${selectedYear}`,
+                        { responseType: 'blob' }
+                    );
                 }
-            );
+            }
 
             // Create download link
             const url = window.URL.createObjectURL(new Blob([response.data]));

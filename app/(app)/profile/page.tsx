@@ -18,10 +18,11 @@ import JobTab from './_components/JobTab';
 import ExperienceTab from './_components/ExperienceTab';
 import EductionTab from './_components/EductionTab';
 import BankdetailsTab from './_components/BankdetailsTab';
-import DocumentTab from './_components/DocumentTab';
-
-
-export default function ProfilePage() {
+ import DocumentTab from './_components/DocumentTab';
+ import KRATab from './_components/KRATab';
+ 
+ 
+ export default function ProfilePage() {
   const { user, updateUser } = useAuth();
   const [isUploading, setIsUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -144,48 +145,53 @@ export default function ProfilePage() {
       </Card>
 
       {/* Profile Tabs */}
-      <Tabs defaultValue="personal" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-7 rounded-lg bg-muted/40 p-1">
-          <TabsTrigger value="personal">Personal</TabsTrigger>
-          <TabsTrigger value="contact">Contact</TabsTrigger>
-          <TabsTrigger value="job">Job</TabsTrigger>
-          <TabsTrigger value="experience">Experience</TabsTrigger>
-          <TabsTrigger value="education">Education</TabsTrigger>
-          <TabsTrigger value="bank">Bank</TabsTrigger>
-          <TabsTrigger value="document">Document</TabsTrigger>
-
-          
-        </TabsList>
-
-        <TabsContent value="personal" className="space-y-4">
-          <Personal_Info/>  
-        </TabsContent>
-
-        <TabsContent value="contact" className="space-y-4">
-          <Contact_Info/>
-        </TabsContent>
-
-
-        <TabsContent value="job" className="space-y-4">
-          <JobTab/>
-        </TabsContent>
-
-        <TabsContent value="experience" className="space-y-4">
-          <ExperienceTab/>
-        </TabsContent>
-
-        <TabsContent value="education" className="space-y-4">
-          <EductionTab/>
-        </TabsContent>
-        <TabsContent value="bank" className="space-y-4">
-          <BankdetailsTab/>
-        </TabsContent>
-
-        <TabsContent value="document" className="space-y-4">
-          <DocumentTab/>
-        </TabsContent>
-
-      </Tabs>
+       <Tabs defaultValue="personal" className="space-y-6">
+         <TabsList className="grid w-full grid-cols-8 rounded-lg bg-muted/40 p-1">
+           <TabsTrigger value="personal">Personal</TabsTrigger>
+           <TabsTrigger value="contact">Contact</TabsTrigger>
+           <TabsTrigger value="job">Job</TabsTrigger>
+           <TabsTrigger value="experience">Experience</TabsTrigger>
+           <TabsTrigger value="education">Education</TabsTrigger>
+           <TabsTrigger value="bank">Bank</TabsTrigger>
+           <TabsTrigger value="document">Document</TabsTrigger>
+           <TabsTrigger value="kra">KRA Targets</TabsTrigger>
+ 
+           
+         </TabsList>
+ 
+         <TabsContent value="personal" className="space-y-4">
+           <Personal_Info/>  
+         </TabsContent>
+ 
+         <TabsContent value="contact" className="space-y-4">
+           <Contact_Info/>
+         </TabsContent>
+ 
+ 
+         <TabsContent value="job" className="space-y-4">
+           <JobTab/>
+         </TabsContent>
+ 
+         <TabsContent value="experience" className="space-y-4">
+           <ExperienceTab/>
+         </TabsContent>
+ 
+         <TabsContent value="education" className="space-y-4">
+           <EductionTab/>
+         </TabsContent>
+         <TabsContent value="bank" className="space-y-4">
+           <BankdetailsTab/>
+         </TabsContent>
+ 
+         <TabsContent value="document" className="space-y-4">
+           <DocumentTab/>
+         </TabsContent>
+ 
+         <TabsContent value="kra" className="space-y-4">
+           <KRATab/>
+         </TabsContent>
+ 
+       </Tabs>
 
       {/* Modals */}
       <EditModalSection />
